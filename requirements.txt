@@ -1,0 +1,13 @@
+Django==6.0
+django-filter==25.2
+djangorestframework==3.16.1
+django-cors-headers==4.9.0
+# db
+psycopg2-binary==2.9.11
+#docs
+drf-spectacular==0.29.0
+# testing
+pytest==9.0.1
+pytest-django==4.11.1
+pytest-cov==7.0.0
+faker==38.2.0
