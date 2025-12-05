@@ -16,13 +16,15 @@ def api_client():
 @pytest.fixture
 def create_user(db):
     """Factory fixture to create users."""
-    def make_user(email=None, password="testpass123", **kwargs):
+    def make_user(email=None, password="testpass123",team=None, **kwargs):
         if not email:
             email = fake.email()
             
         if team is None:
             from users.models import Team
-            team,_ = Team.objects.get_or_create(name='Default', defaults={'description': 'Default team for new users'})
+            team,_ = Team.objects.get_or_create(
+                name='Default', defaults={'description': 'Default team for new users'}
+            )
 
         return User.objects.create_user(
             username=email,
@@ -36,14 +38,22 @@ def create_user(db):
 @pytest.fixture
 def create_superuser(db):
     """Factory fixture for creating superusers."""
-    def make_superuser(email=None, password="adminpass123", **kwargs):
+    def make_superuser(email=None, password="adminpass123",team=None, **kwargs):
         if not email:
             email = "admin@example.com"
+            
+        if team is None:
+            from users.models import Team
+            team, _ = Team.objects.get_or_create(
+                name='Default',
+                defaults={'description': 'Default team for new users'}
+            )
 
         return User.objects.create_superuser(
             username=email,
             email=email,
             password=password,
+            team=team,
             **kwargs
         )
     return make_superuser
@@ -71,7 +81,7 @@ def create_team(db):
     """Factory fixture for creating teams."""
     from users.models import Team
     
-    def make_team(name=None, description="Test team"):
+    def make_team(name=None, description=""):
         if not name:
             import uuid
             name = f"Team {uuid.uuid4().hex[:8]}" #example name: Team a1b2c3d4
