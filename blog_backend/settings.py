@@ -20,7 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-qoncmpe9a1i#3n1@0a2dcg2ir&w1cq8xi*ul^9rq!b8su_yagr'
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-qoncmpe9a1i#3n1@0a2dcg2ir&w1cq8xi*ul^9rq!b8su_yagr')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -92,6 +92,11 @@ DATABASES = {
         'PORT': config('DB_PORT', default='5432'),
     }
 }
+
+if config('TEST_DB_NAME', default=None):
+    DATABASES['default']['TEST'] = {
+    'NAME': config('TEST_DB_NAME')
+    }
 
 # Custom user model
 AUTH_USER_MODEL = 'users.User'

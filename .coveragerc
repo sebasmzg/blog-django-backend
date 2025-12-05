@@ -1,0 +1,19 @@
+[run]
+source = .
+omit =
+    */tests/*
+    */migrations/*
+    */venv/*
+    */env/*
+    manage.py
+    blog_backend/wsgi.py
+    blog_backend/asgi.py
+    conftest.py
+
+[report]
+precision = 2
+show_missing = True
+skip_covered = False
+
+[html]
+directory = htmlcov
