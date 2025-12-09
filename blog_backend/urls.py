@@ -22,6 +22,8 @@ from drf_spectacular.views import (
     SpectacularRedocView,
 )
 
+
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     # APi doc
@@ -29,8 +31,5 @@ urlpatterns = [
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     #App URL
-    # path('auth/', include('users.urls')),
-    # path('post/', include('posts.urls')),
-    # path('likes/', include('likes.urls')),
-    # path('comments/', include('comments.urls')),
+    path('auth/', include('users.urls')),
 ]
