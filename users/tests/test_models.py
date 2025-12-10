@@ -169,31 +169,31 @@ class TestUserModel:
             )
 
     def test_email_is_normalized_to_lowercase(self, create_user):
-        user = create_user(email="Test.User@EXAMPLE.com",password="pass123")
-        
-        assert user.email == 'test.user@example.com'
-        assert user.username == 'test.user@example.com'
-    
+        user = create_user(email="Test.User@EXAMPLE.com", password="pass123")
+
+        assert user.email == "test.user@example.com"
+        assert user.username == "test.user@example.com"
+
     def test_username_syncs_with_email_lowercase(self, create_user):
         user = create_user(email="CAPS@TEST.COM", password="pass123")
-        
-        assert user.email == 'caps@test.com'
-        assert user.username == 'caps@test.com'
-        
-        user.email = 'NEW.EMAIL@EXAMPLE.COM'
+
+        assert user.email == "caps@test.com"
+        assert user.username == "caps@test.com"
+
+        user.email = "NEW.EMAIL@EXAMPLE.COM"
         user.save()
-        
+
         user.refresh_from_db()
-        
-        assert user.email == 'new.email@example.com'
-        assert user.username == 'new.email@example.com'
-    
+
+        assert user.email == "new.email@example.com"
+        assert user.username == "new.email@example.com"
+
     def test_case_insensitive_email_uniqueness(self, create_user):
-        user = create_user(email='user@example.com',password='pass123')
-        
+        user = create_user(email="user@example.com", password="pass123")
+
         with pytest.raises(IntegrityError):
-            create_user(email='USER@EXAMPLE.COM', password='pass123')
-            
+            create_user(email="USER@EXAMPLE.COM", password="pass123")
+
     def test_create_user_with_whitespace_email_raises(create_user):
         with pytest.raises(ValidationError):
             user = User(username="   ", email="   ", password="pass123")
@@ -218,9 +218,7 @@ class TestUserModel:
         assert user.team is not None
 
     def test_cannot_create_user_without_password(self, db):
-        user = User.objects.create_user(
-            email="nopass@test.com"
-        )
+        user = User.objects.create_user(email="nopass@test.com")
         assert not user.has_usable_password()
 
     def test_password_is_hashed(self, create_user):

@@ -2,6 +2,7 @@ import pytest
 from faker import Faker
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
+from django.test import Client
 from django.contrib.auth import get_user_model
 
 fake = Faker()
@@ -13,6 +14,14 @@ def api_client():
     """Return a DRF API client for tests."""
     return APIClient()
 
+@pytest.fixture
+def admin_client(create_superuser):
+    """Return a logged-in Django admin client (session-based)."""
+    superuser = create_superuser(email='admin@test.com', password='AdminPass123!')
+    client = Client()
+    client.force_login(superuser)
+    client.user = superuser  # Attach for easy access
+    return client
 
 @pytest.fixture
 def create_user(db):
@@ -75,7 +84,7 @@ def authenticated_client(create_user):
 @pytest.fixture
 def superuser_client(create_superuser):
     """Provide a superuser authenticated API client. with superuser"""
-    superuser = create_superuser(email='admin@example.com', password='AdminPass123')
+    superuser = create_superuser(email=fake.email(), password='AdminPass123')
     token, _ = Token.objects.get_or_create(user=superuser)
     
     client = APIClient()

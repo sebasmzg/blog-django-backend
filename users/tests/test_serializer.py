@@ -63,10 +63,7 @@ class TestRegistrationSerializer:
         assert "password" in serializer.errors
 
     def test_registration_creates_user_with_hashed_password(self):
-        data = {
-            "email": "hashedpass@example.com",
-            "password": "SecurePass123!"
-        }
+        data = {"email": "hashedpass@example.com", "password": "SecurePass123!"}
 
         serializer = RegistrationSerializer(data=data)
         assert serializer.is_valid(), serializer.errors
