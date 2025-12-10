@@ -12,12 +12,11 @@ User = get_user_model()
 
 
 class RegistrationView(APIView):
-    """User registration endpoint."""
     permission_classes = [AllowAny]
     
     @extend_schema(
         summary="Register a new user",
-        description="Create a new user account with email, password, and optional name fields. Auto-assigns default team and returns authentication token.",
+        description="Create a new user account with email and password. First name and last name are optional. Auto-assigns default team and returns authentication token.",
         request=RegistrationSerializer,
         responses={
             201: OpenApiResponse(
@@ -31,8 +30,8 @@ class RegistrationView(APIView):
                             'user': {
                                 'id': 1,
                                 'email': 'user@example.com',
-                                'first_name': 'John',
-                                'last_name': 'Doe',
+                                'first_name': 'Sebastian',
+                                'last_name': 'Muñoz',
                                 'team': {
                                     'id': 1,
                                     'name': 'Default Team',
@@ -58,13 +57,20 @@ class RegistrationView(APIView):
         },
         examples=[
             OpenApiExample(
-                'Registration Request',
+                'Registration Request (with names)',
                 value={
                     'email': 'newuser@example.com',
                     'password': 'SecurePass123!',
-                    'password2': 'SecurePass123!',
-                    'first_name': 'John',
-                    'last_name': 'Doe'
+                    'first_name': 'Sebastian',
+                    'last_name': 'Muñoz'
+                },
+                request_only=True
+            ),
+            OpenApiExample(
+                'Registration Request (minimal)',
+                value={
+                    'email': 'newuser@example.com',
+                    'password': 'SecurePass123!'
                 },
                 request_only=True
             )
@@ -196,7 +202,7 @@ class LogoutView(APIView):
         },
         tags=['Authentication']
     )
-    def post(self, request):
+    def _logout(self, request):
         """Logout user by deleting auth token."""
         try:
             request.user.auth_token.delete()
@@ -206,3 +212,6 @@ class LogoutView(APIView):
         return Response({
             'message': 'Successfully logged out.'
         }, status=status.HTTP_200_OK)
+        
+    def post(self, request):
+        return self._logout(request)

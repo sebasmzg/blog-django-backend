@@ -1,7 +1,8 @@
 import pytest
 from faker import Faker
-from django.contrib.auth import get_user_model
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
+from django.contrib.auth import get_user_model
 
 fake = Faker()
 User = get_user_model()
@@ -15,8 +16,7 @@ def api_client():
 
 @pytest.fixture
 def create_user(db):
-    """Factory fixture to create users."""
-    def make_user(email=None, password="testpass123",team=None, **kwargs):
+    def make_user(email=None, password="TestPass123!",team=None, **kwargs):
         if not email:
             email = fake.email()
             
@@ -27,7 +27,6 @@ def create_user(db):
             )
 
         return User.objects.create_user(
-            username=email,
             email=email,
             password=password,
             team= team,
@@ -38,7 +37,7 @@ def create_user(db):
 @pytest.fixture
 def create_superuser(db):
     """Factory fixture for creating superusers."""
-    def make_superuser(email=None, password="adminpass123",team=None, **kwargs):
+    def make_superuser(email=None, password="AdminPass123!",team=None, **kwargs):
         if not email:
             email = "admin@example.com"
             
@@ -50,7 +49,6 @@ def create_superuser(db):
             )
 
         return User.objects.create_superuser(
-            username=email,
             email=email,
             password=password,
             team=team,
@@ -59,22 +57,34 @@ def create_superuser(db):
     return make_superuser
 
 @pytest.fixture
-def authenticated_client(api_client, create_user):
+def authenticated_client(create_user):
     """Provide an authenticated API client."""
-    user = create_user(email=fake.email())
-    api_client.force_authenticate(user=user)
-    api_client.user = user  
-    return api_client
+    user = create_user(email=fake.email(), password="TestPass123!")
+    token,_= Token.objects.get_or_create(user=user)
+    
+    client = APIClient()
+    client.force_authenticate(user=user, token=token)
+    
+    client.user = user  
+    client.token = token
+    
+    return client
 
 
 
 @pytest.fixture
-def superuser_client(api_client, create_superuser):
+def superuser_client(create_superuser):
     """Provide a superuser authenticated API client. with superuser"""
-    superuser = create_superuser(email='admin@example.com')
-    api_client.force_authenticate(user=superuser)
-    api_client.user = superuser
-    return api_client
+    superuser = create_superuser(email='admin@example.com', password='AdminPass123')
+    token, _ = Token.objects.get_or_create(user=superuser)
+    
+    client = APIClient()
+    client.force_authenticate(user=superuser, token=token)
+    
+    client.user = superuser
+    client.token = token
+    
+    return client
 
 @pytest.fixture
 def create_team(db):

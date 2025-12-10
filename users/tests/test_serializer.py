@@ -62,12 +62,10 @@ class TestRegistrationSerializer:
         assert "email" in serializer.errors
         assert "password" in serializer.errors
 
-    def test_registration_creates_user_with_hashed_password(self, db):
+    def test_registration_creates_user_with_hashed_password(self):
         data = {
-            "email": "newuser@example.com",
-            "password": "securepass123",
-            "first_name": "Test",
-            "last_name": "User",
+            "email": "hashedpass@example.com",
+            "password": "SecurePass123!"
         }
 
         serializer = RegistrationSerializer(data=data)
@@ -75,21 +73,42 @@ class TestRegistrationSerializer:
 
         user = serializer.save()
 
-        assert user.email == "newuser@example.com"
-        assert user.password != "securepass123"
-        assert user.check_password("securepass123")
+        assert user.password != "SecurePass123!"
+        assert user.check_password("SecurePass123!")
+
+    def test_registration_normalizes_email_to_lowercase(self, db):
+        """Test that email is converted to lowercase during registration."""
+        data = {"email": "Test.User@EXAMPLE.COM", "password": "SecurePass123!"}
+
+        serializer = RegistrationSerializer(data=data)
+        assert serializer.is_valid(), serializer.errors
+
+        user = serializer.save()
+
+        assert user.email == "test.user@example.com"
+        assert user.username == "test.user@example.com"
 
     def test_registration_prevents_duplicate_emails(self, create_user):
         create_user(email="existing@example.com")
 
-        data = {"email": "existing@example.com", "password": "pass123"}
+        data = {"email": "existing@example.com", "password": "ValidPass123!"}
+
+        serializer = RegistrationSerializer(data=data)
+        assert not serializer.is_valid()
+        assert "email" in serializer.errors
+
+    def test_registration_prevents_duplicate_emails_case_insensitive(self, create_user):
+        """Test that duplicate emails are rejected regardless of case."""
+        create_user(email="existing@example.com")
+
+        data = {"email": "EXISTING@EXAMPLE.COM", "password": "pass123"}
 
         serializer = RegistrationSerializer(data=data)
         assert not serializer.is_valid()
         assert "email" in serializer.errors
 
     def test_registration_assigns_default_team(self, db):
-        data = {"email": "teamtest@example.com", "password": "pass123"}
+        data = {"email": "teamtest@example.com", "password": "IsThisaSecure3Pass342#"}
 
         serializer = RegistrationSerializer(data=data)
         assert serializer.is_valid(), serializer.errors
@@ -100,7 +119,7 @@ class TestRegistrationSerializer:
         assert user.team.name == "Default"
 
     def test_registration_password_is_write_only(self, db):
-        data = {"email": "writeonly@example.com", "password": "secret123"}
+        data = {"email": "writeonly@example.com", "password": "ValidPass123!"}
 
         serializer = RegistrationSerializer(data=data)
         assert serializer.is_valid()
@@ -113,7 +132,7 @@ class TestRegistrationSerializer:
     def test_registration_with_optional_fields(self, db):
         data = {
             "email": "optional@example.com",
-            "password": "pass123",
+            "password": "dfsjisf4fsf4ss#",
             "first_name": "Jane",
             "last_name": "Smith",
         }
@@ -170,12 +189,10 @@ class TestLoginSerializer:
         assert "non_field_errors" in serializer.errors
 
     def test_login_requires_both_fields(self, db):
-        # Missing password
         serializer = LoginSerializer(data={"email": "test@example.com"})
         assert not serializer.is_valid()
         assert "password" in serializer.errors
 
-        # Missing email
         serializer = LoginSerializer(data={"password": "pass123"})
         assert not serializer.is_valid()
         assert "email" in serializer.errors
@@ -188,6 +205,27 @@ class TestLoginSerializer:
         serializer = LoginSerializer(data=data)
         assert serializer.is_valid()
         assert serializer.validated_data["user"] == user
+
+    def test_login_normalizes_email_to_lowercase(self, create_user):
+        """Test that login email is normalized to lowercase."""
+        create_user(email="user@example.com", password="pass123")
+
+        data = {"email": "USER@EXAMPLE.COM", "password": "pass123"}
+
+        serializer = LoginSerializer(data=data)
+        assert serializer.is_valid(), serializer.errors
+        assert serializer.validated_data["user"].email == "user@example.com"
+
+    def test_login_case_insensitive(self, create_user):
+        """Test that login works regardless of email case."""
+        create_user(email="case@example.com", password="pass123")
+
+        serializer = LoginSerializer(
+            data={"email": "CaSe@Example.Com", "password": "pass123"}
+        )
+
+        assert serializer.is_valid(), serializer.errors
+        assert serializer.validated_data["user"] is not None
 
 
 @pytest.mark.django_db
@@ -220,13 +258,13 @@ class TestTeamSerializer:
 
         assert str(team.created_at.year) != "2020"
 
-    # def test_team_serializer_includes_member_count(self, create_team, create_user):
-    #     team = create_team(name="Counted Team")
-    #     create_user(email="member1@test.com", team=team)
-    #     create_user(email="member2@test.com", team=team)
+    def test_team_serializer_minimal_data(self):
+        """Test team serializer with minimal required data."""
+        data = {"name": "Minimal Team"}
 
-    #     serializer = TeamSerializer(team)
+        serializer = TeamSerializer(data=data)
+        assert serializer.is_valid(), serializer.errors
 
-    #     # This will pass if we add member_count later
-    #     # For now, just check team serializes correctly
-    #     assert serializer.data['name'] == "Counted Team"
+        team = serializer.save()
+        assert team.name == "Minimal Team"
+        assert team.description == ""

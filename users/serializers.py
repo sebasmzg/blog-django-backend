@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model, authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from users.models import Team
 
 User = get_user_model()
@@ -50,22 +52,32 @@ class RegistrationSerializer(serializers.ModelSerializer):
         fields = ["id", "email", "password", "first_name", "last_name"]
         read_only_fields = ["id"]
         extra_kwargs = {
+            "email":{"validators":[]},
             "first_name": {"required": False},
             "last_name": {"required": False},
         }
 
     def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
+        normalized_email = value.lower().strip()
+
+        if User.objects.filter(email__iexact=normalized_email).exists():
             raise serializers.ValidationError("A user with that email already exists.")
+        return normalized_email
+    
+    def validate_password(self, value):
+        try:
+            validate_password(value)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(list(e.messages))
         return value
 
     def create(self, validated_data):
+        password = validated_data.pop("password")
         default_team = Team.objects.get(name="Default")
-
+        
         user = User.objects.create_user(
-            username=validated_data["email"],
             email=validated_data["email"],
-            password=validated_data["password"],
+            password=password,  
             team=default_team,
         )
 
@@ -73,6 +85,8 @@ class RegistrationSerializer(serializers.ModelSerializer):
             user.first_name = validated_data["first_name"]
         if "last_name" in validated_data:
             user.last_name = validated_data["last_name"]
+            
+        # user.set_password(password)
 
         user.save()
 
@@ -84,6 +98,9 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(
         required=True, write_only=True, style={"input_type": "password"}
     )
+    
+    def validate_email(self, value):
+        return value.lower().strip()
 
     def validate(self, attrs):
         email = attrs.get("email")
