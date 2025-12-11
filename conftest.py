@@ -20,7 +20,7 @@ def admin_client(create_superuser):
     superuser = create_superuser(email='admin@test.com', password='AdminPass123!')
     client = Client()
     client.force_login(superuser)
-    client.user = superuser  # Attach for easy access
+    client.user = superuser
     return client
 
 @pytest.fixture

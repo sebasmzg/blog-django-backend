@@ -9,9 +9,9 @@ from users.models import User, Team
 class UserAdmin(BaseUserAdmin):
     """Admin interface for custom User model."""
     
-    list_display = ['email', 'first_name', 'last_name', 'team', 'is_staff', 'date_joined']
-    list_filter = ['is_staff', 'is_superuser', 'is_active', 'team']
-    search_fields = ['email', 'first_name', 'last_name']
+    list_display = ['email', 'first_name', 'last_name', 'team','is_superuser', 'date_joined']
+    list_filter = ['is_superuser', 'is_active', 'team']
+    search_fields = ['email', 'team__name', 'first_name', 'last_name']
     ordering = ['-date_joined']
     
     fieldsets = (
@@ -19,7 +19,7 @@ class UserAdmin(BaseUserAdmin):
         ('Personal info', {'fields': ('first_name', 'last_name')}),
         ('Team', {'fields': ('team',)}),
         ('Permissions', {
-            'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
+            'fields': ('is_active', 'is_superuser', 'groups', 'user_permissions'),
         }),
         ('Important dates', {'fields': ('last_login', 'date_joined')}),
     )
@@ -27,7 +27,7 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'password1', 'password2', 'team'),
+            'fields': ('email', 'password1', 'password2', 'first_name', 'last_name', 'team'),
         }),
     )
     
