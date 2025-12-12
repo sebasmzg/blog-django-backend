@@ -1,3 +1,4 @@
+from rest_framework.exceptions import PermissionDenied
 from django.conf import settings
 from django.db import models
 
@@ -77,3 +78,66 @@ class Post(models.Model):
     def decrement_comments_count(self):
         Post.objects.filter(pk=self.pk, comments_count__gt=0).update(comments_count=models.F('comments_count') - 1)
         self.refresh_from_db(fields=['comments_count'])
+        
+    def can_read(self, user):
+        if user and getattr(user, 'is_superuser', False):
+            return True
+        
+        permission = self.read_permission
+        # cualquier usuario puede leer posts publicos
+        if permission == 'public':
+            return True
+        # para los demas permisos, se requiere autenticacion
+        if not user or not user.is_authenticated:
+            return False
+        
+        if permission == 'authenticated':
+            return True
+        
+        if permission == 'team':
+            if user == self.author:
+                return True
+            
+            if not user.team or not self.author.team:
+                return False
+            
+            # evitar que el equipo 'Default' tenga permisos de equipo
+            if user.team.name == "Default" or self.author.team.name == "Default":
+                return False
+            
+            return user.team == self.author.team
+        
+        if permission == 'author':
+            return user == self.author
+        
+        return False
+    
+    def can_write(self,user ):
+        if user and getattr(user, 'is_superuser', False):
+            return True
+        
+        permission = self.write_permission
+        
+        if not user or not user.is_authenticated:
+            return False
+        
+        if permission == 'authenticated':
+            return True
+        
+        if permission == 'team':
+            if user == self.author:
+                return True
+            
+            if not user.team or not self.author.team:
+                return False
+            
+            if user.team.name == "Default" or self.author.team.name == "Default":
+                return False
+            
+            return user.team == self.author.team
+        
+        if permission == 'author':
+            return user == self.author
+        
+        return False
+        

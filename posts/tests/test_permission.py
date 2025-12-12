@@ -444,3 +444,4 @@ class TestEdgeCases:
         
         permission = CanReadPost()
         assert permission.has_object_permission(request, None, public_post) is True
+        
