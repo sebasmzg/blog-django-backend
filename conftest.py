@@ -8,6 +8,21 @@ from django.contrib.auth import get_user_model
 fake = Faker()
 User = get_user_model()
 
+@pytest.fixture(scope='session')
+def django_db_setup(django_db_setup, django_db_blocker):
+    """
+    Configuración inicial de base de datos de pruebas.
+    Crea el Default Team ANTES de cualquier test.
+    """
+    with django_db_blocker.unblock():
+        from users.models import Team
+        
+        # Crear Default Team si no existe
+        Team.objects.get_or_create(
+            name='Default',
+            defaults={'description': 'Default team for new users'}
+        )
+        
 @pytest.fixture
 def api_client():
     """Return a DRF API client for tests."""
