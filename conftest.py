@@ -125,3 +125,26 @@ def create_team(db):
         return Team.objects.create(name=name, description=description)
 
     return make_team
+
+@pytest.fixture
+def create_post(db):
+    from posts.models import Post
+
+    def _create_post(
+        author,
+        title="Test Post",
+        content="This is a test post content." * 10,
+        read_permission="public",
+        write_permission="author",
+        **kwargs,
+    ):
+        return Post.objects.create(
+            author=author,
+            title=title,
+            content=content,
+            read_permission=read_permission,
+            write_permission=write_permission,
+            **kwargs,
+        )
+
+    return _create_post
