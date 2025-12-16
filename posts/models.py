@@ -56,14 +56,12 @@ class Post(models.Model):
     )
 
     likes_count = models.PositiveIntegerField(
-        max_length=20,
         editable=False,
         default=0,
         help_text="Number of likes the post has received.",
     )
 
     comments_count = models.PositiveIntegerField(
-        max_length=20,
         editable=False,
         default=0,
         help_text="Number of comments on the post.",
