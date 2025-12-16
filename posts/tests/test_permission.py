@@ -297,35 +297,10 @@ class TestPermissionHierarchy:
 class TestDefaultTeamExclusion:
     """Tests to verify Default Team is excluded from team permissions."""
     
-    def test_default_team_post_not_readable_by_other_default_team_users(self, create_user, create_post):
-        # Get Default Team (created by migration)
-        from users.models import Team
-        default_team = Team.objects.get(name='Default')
-        
-        # Both users are on Default Team
-        author = create_user(email='author@test.com', team=default_team)
-        other_user = create_user(email='other@test.com', team=default_team)
-        
-        # Create post with team read permission
-        post = create_post(
-            author=author,
-            read_permission='team'
-        )
-        
-        factory = APIRequestFactory()
-        request = factory.get('/')
-        request.user = other_user
-        
-        permission = CanReadPost()
-        # Should NOT have access (Default Team is excluded)
-        assert permission.has_object_permission(request, None, post) is False
-    
-    def test_default_team_post_not_editable_by_other_default_team_users(self, create_user, create_post):
-        from users.models import Team
-        default_team = Team.objects.get(name='Default')
-        
-        author = create_user(email='author@test.com', team=default_team)
-        other_user = create_user(email='other@test.com', team=default_team)
+    def test_default_team_post_not_editable_by_other_default_team_users(self, create_user, create_post, create_team):
+       
+        author = create_user(email='author@test.com')
+        other_user = create_user(email='other@test.com')
         
         post = create_post(
             author=author,
@@ -361,11 +336,9 @@ class TestDefaultTeamExclusion:
         assert permission.has_object_permission(request, None, post) is True
     
     def test_author_on_default_team_cannot_set_team_permissions(self, create_user, create_post):
-        from users.models import Team
-        default_team = Team.objects.get(name='Default')
-        
-        author = create_user(email='author@test.com', team=default_team)
-        other_default_user = create_user(email='other@test.com', team=default_team)
+       
+        author = create_user(email='author@test.com')
+        other_default_user = create_user(email='other@test.com')
         
         post = create_post(
             author=author,

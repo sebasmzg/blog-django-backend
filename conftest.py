@@ -8,111 +8,105 @@ from django.contrib.auth import get_user_model
 fake = Faker()
 User = get_user_model()
 
-
 @pytest.fixture
 def api_client():
     """Return a DRF API client for tests."""
     return APIClient()
 
+
 @pytest.fixture
 def admin_client(create_superuser):
     """Return a logged-in Django admin client (session-based)."""
-    superuser = create_superuser(email='admin@test.com', password='AdminPass123!')
+    superuser = create_superuser(email="admin@test.com", password="AdminPass123!")
     client = Client()
     client.force_login(superuser)
     client.user = superuser
     return client
 
+
 @pytest.fixture
 def create_user(db):
-    def make_user(email=None, password="TestPass123!",team=None, **kwargs):
+    def make_user(email=None, password="TestPass123!", team=None, **kwargs):
         if not email:
             email = fake.email()
-            
+
         if team is None:
             from users.models import Team
-            team,_ = Team.objects.get_or_create(
-                name='Default', defaults={'description': 'Default team for new users'}
+
+            team, _ = Team.objects.get_or_create(
+                name="Default", defaults={"description": "Default team for new users"}
             )
 
         return User.objects.create_user(
-            email=email,
-            password=password,
-            team= team,
-            **kwargs
+            email=email, password=password, team=team, **kwargs
         )
+
     return make_user
+
 
 @pytest.fixture
 def create_superuser(db):
     """Factory fixture for creating superusers."""
-    def make_superuser(email=None, password="AdminPass123!",team=None, **kwargs):
+
+    def make_superuser(email=None, password="AdminPass123!", team=None, **kwargs):
         if not email:
             email = "admin@example.com"
-            
+
         if team is None:
             from users.models import Team
+
             team, _ = Team.objects.get_or_create(
-                name='Default',
-                defaults={'description': 'Default team for new users'}
+                name="Default", defaults={"description": "Default team for new users"}
             )
 
         return User.objects.create_superuser(
-            email=email,
-            password=password,
-            team=team,
-            **kwargs
+            email=email, password=password, team=team, **kwargs
         )
+
     return make_superuser
+
 
 @pytest.fixture
 def authenticated_client(create_user):
     """Provide an authenticated API client."""
     user = create_user(email=fake.email(), password="TestPass123!")
-    token,_= Token.objects.get_or_create(user=user)
-    
+    token, _ = Token.objects.get_or_create(user=user)
+
     client = APIClient()
     client.force_authenticate(user=user, token=token)
-    
-    client.user = user  
-    client.token = token
-    
-    return client
 
+    client.user = user
+    client.token = token
+
+    return client
 
 
 @pytest.fixture
 def superuser_client(create_superuser):
     """Provide a superuser authenticated API client. with superuser"""
-    superuser = create_superuser(email=fake.email(), password='AdminPass123')
+    superuser = create_superuser(email=fake.email(), password="AdminPass123")
     token, _ = Token.objects.get_or_create(user=superuser)
-    
+
     client = APIClient()
     client.force_authenticate(user=superuser, token=token)
-    
+
     client.user = superuser
     client.token = token
-    
+
     return client
+
 
 @pytest.fixture
 def create_team(db):
     """Factory fixture for creating teams."""
     from users.models import Team
-    
+
     def make_team(name=None, description=""):
         if not name:
             import uuid
-            name = f"Team {uuid.uuid4().hex[:8]}" #example name: Team a1b2c3d4
-        
-        return Team.objects.create(
-            name=name,
-            description=description
-        )
-    return make_team
 
-# Coverage configuration
-@pytest.fixture(scope='session')
-def django_db_setup():
-    """Configure database for testing."""
-    pass
+            name = f"Team {uuid.uuid4().hex[:8]}"  # example name: Team a1b2c3d4
+
+        return Team.objects.create(name=name, description=description)
+
+    return make_team

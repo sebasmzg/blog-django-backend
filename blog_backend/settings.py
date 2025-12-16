@@ -9,6 +9,7 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
+import sys
 from decouple import config
 from pathlib import Path
 
@@ -85,11 +86,14 @@ WSGI_APPLICATION = 'blog_backend.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': config('DB_NAME', default='blog_platform_db'),
+        'NAME': config('DB_NAME', default='blog_db'),
         'USER': config('DB_USER', default='blog_admin'),
         'PASSWORD': config('DB_PASSWORD'),
         'HOST': config('DB_HOST', default='localhost'),
         'PORT': config('DB_PORT', default='5432'),
+        'TEST' : {
+            'NAME': 'test_'+config('DB_NAME')
+        }
     }
 }
 
@@ -157,16 +161,16 @@ REST_FRAMEWORK = {
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
     ],
-    'EXCEPTION_HANDLER': 'rest_framework.views.exception_handler',
+    'EXCEPTION_HANDLER': 'blog_backend.exceptions.custom_exception_handler',
     'DEFAULT_THROTTLE_CLASSES': [
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle'
     ],
     'DEFAULT_THROTTLE_RATES': {
         'anon': '500/day',
+        'anon_minute': '100/minute',
         'user': '1000/day',
-        'anon': '100/minute',
-        'user': '100/minute',
+        'user_minute': '100/minute',
     }
     
 }

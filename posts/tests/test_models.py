@@ -213,7 +213,7 @@ class TestPostModel:
     
     def test_write_permission_field_has_choices(self):
         write_perm_field = Post._meta.get_field('write_permission')
-        assert write_perm_field.choices == Post.PERMISSION_LEVELS
+        assert write_perm_field.choices == Post.WRITE_PERMISSION_CHOICES
         
     def test_increment_likes_count(self, public_post):
         assert public_post.likes_count == 0

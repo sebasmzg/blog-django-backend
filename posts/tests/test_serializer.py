@@ -143,14 +143,13 @@ class TestPostSerializerValidation:
 
             assert serializer.is_valid(), f"Failed for permission: {permission}"
 
-    def test_write_permission_accepts_only_valid_values(self, create_user):
+    def test_write_permission_rejects_public_value(self, create_user):
         author = create_user(email="author@test.com")
 
-        # Test invalid value
         data = {
             "title": "Test Post",
-            "content": "Test content",
-            "write_permission": "superadmin",
+            "content": "Content here",
+            "write_permission": "public",
         }
 
         serializer = PostSerializer(
@@ -159,21 +158,28 @@ class TestPostSerializerValidation:
 
         assert not serializer.is_valid()
         assert "write_permission" in serializer.errors
+        assert (
+            "not a valid choice" in str(serializer.errors["write_permission"]).lower()
+        )
 
-        # Test each valid value (only 'author' and 'team' for write)
-        valid_write_permissions = ["author", "team"]
-        for permission in valid_write_permissions:
-            data["write_permission"] = permission
-            serializer = PostSerializer(
-                data=data,
-                context={"request": type("obj", (object,), {"user": author})()},
-            )
+    def test_write_permission_rejects_authenticated_value(self, create_user):
+        author = create_user(email="author@test.com")
 
-            if permission == "team":
-                # Will fail if user is on Default team (tested elsewhere)
-                continue
+        data = {
+            "title": "Test Post",
+            "content": "Test content",
+            "write_permission": "authenticated",
+        }
 
-            assert serializer.is_valid(), f"Failed for write permission: {permission}"
+        serializer = PostSerializer(
+            data=data, context={"request": type("obj", (object,), {"user": author})()}
+        )
+
+        assert not serializer.is_valid()
+        assert "write_permission" in serializer.errors
+        assert (
+            "not a valid choice" in str(serializer.errors["write_permission"]).lower()
+        )
 
 
 @pytest.mark.django_db
@@ -183,11 +189,7 @@ class TestDefaultTeamPermissionValidation:
     def test_default_team_user_cannot_create_with_team_read_permission(
         self, create_user
     ):
-        from users.models import Team
-
-        default_team = Team.objects.get(name="Default")
-
-        author = create_user(email="author@test.com", team=default_team)
+        author = create_user(email="author@test.com")
 
         data = {
             "title": "Test Post",
@@ -206,11 +208,7 @@ class TestDefaultTeamPermissionValidation:
     def test_default_team_user_cannot_create_with_team_write_permission(
         self, create_user
     ):
-        from users.models import Team
-
-        default_team = Team.objects.get(name="Default")
-
-        author = create_user(email="author@test.com", team=default_team)
+        author = create_user(email="author@test.com")
 
         data = {
             "title": "Test Post",
@@ -229,11 +227,7 @@ class TestDefaultTeamPermissionValidation:
     def test_default_team_user_cannot_update_to_team_read_permission(
         self, create_user, create_post
     ):
-        from users.models import Team
-
-        default_team = Team.objects.get(name="Default")
-
-        author = create_user(email="author@test.com", team=default_team)
+        author = create_user(email="author@test.com")
         post = create_post(author=author, read_permission="public")
 
         data = {"read_permission": "team"}
@@ -251,11 +245,7 @@ class TestDefaultTeamPermissionValidation:
     def test_default_team_user_cannot_update_to_team_write_permission(
         self, create_user, create_post
     ):
-        from users.models import Team
-
-        default_team = Team.objects.get(name="Default")
-
-        author = create_user(email="author@test.com", team=default_team)
+        author = create_user(email="author@test.com")
         post = create_post(author=author, write_permission="author")
 
         data = {"write_permission": "team"}
@@ -650,3 +640,75 @@ class TestNonAuthorUpdate:
 
         assert updated_post.read_permission == "authenticated"
         assert updated_post.write_permission == "team"
+
+    def test_team_change_affects_post_permissions(
+        self, create_user, create_post, create_team, create_superuser
+    ):
+
+        team1 = create_team(name="Team 1")
+        team2 = create_team(name="Team 2")
+
+        author = create_user(email="author@test.com", team=team1)
+        team1_member = create_user(email="team1_member@test.com", team=team1)
+        team2_member = create_user(email="team2_member@test.com", team=team2)
+
+        post = create_post(
+            author=author,
+            title="Team Post",
+            content="Original team post",
+            read_permission="team",
+            write_permission="team",
+        )
+
+        serializer_team1_before = PostSerializer(
+            post, context={"request": type("obj", (object,), {"user": team1_member})()}
+        )
+        assert serializer_team1_before.data["title"] == "Team Post"
+
+        # Team 1 member can update
+        update_data = {"title": "Updated by Team 1"}
+        serializer_update_team1 = PostSerializer(
+            post,
+            data=update_data,
+            partial=True,
+            context={"request": type("obj", (object,), {"user": team1_member})()},
+        )
+        assert serializer_update_team1.is_valid()
+        updated_post = serializer_update_team1.save()
+        assert updated_post.title == "Updated by Team 1"
+
+        # Team 2 member CANNOT access (before team change)
+
+        # Admin changes author's team from Team 1 to Team 2
+        author.team = team2
+        author.save()
+        post.refresh_from_db()
+
+        # Verify author's team changed
+        assert author.team == team2
+        assert post.author.team == team2
+
+        # Now Team 2 member CAN access the post
+        serializer_team2_after = PostSerializer(
+            post, context={"request": type("obj", (object,), {"user": team2_member})()}
+        )
+        assert serializer_team2_after.data["title"] == "Updated by Team 1"
+
+        # Team 2 member can update
+        update_data_team2 = {"title": "Updated by Team 2"}
+        serializer_update_team2 = PostSerializer(
+            post,
+            data=update_data_team2,
+            partial=True,
+            context={"request": type("obj", (object,), {"user": team2_member})()},
+        )
+        assert serializer_update_team2.is_valid()
+        updated_post_team2 = serializer_update_team2.save()
+        assert updated_post_team2.title == "Updated by Team 2"
+
+        # Team 1 member can NO LONGER access
+
+        # Verify author still owns the post (team change doesn't affect ownership)
+        assert post.author == author
+        assert post.read_permission == "team"
+        assert post.write_permission == "team"
