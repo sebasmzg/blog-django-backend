@@ -22,7 +22,7 @@ class TestUserRegistrationFlow:
             'last_name': 'Doe'
         }
         
-        response = api_client.post('/auth/register/', register_data)
+        response = api_client.post('/api/register/', register_data)
         assert response.status_code == status.HTTP_201_CREATED
         assert 'token' in response.data
         first_token = response.data['token']
@@ -33,7 +33,7 @@ class TestUserRegistrationFlow:
         
         # Logout 
         api_client.credentials(HTTP_AUTHORIZATION=f'Token {first_token}')
-        response = api_client.post('/auth/logout/')
+        response = api_client.post('/api/logout/')
         assert response.status_code == status.HTTP_200_OK
         
         assert not Token.objects.filter(key=first_token).exists()
@@ -45,7 +45,7 @@ class TestUserRegistrationFlow:
             'password': 'SecurePass123!'
         }
         
-        response = api_client.post('/auth/login/', login_data)
+        response = api_client.post('/api/login/', login_data)
         assert response.status_code == status.HTTP_200_OK
         assert 'token' in response.data
         second_token = response.data['token']
@@ -55,7 +55,7 @@ class TestUserRegistrationFlow:
         
         # Access authenticated endpoint with new token
         api_client.credentials(HTTP_AUTHORIZATION=f'Token {second_token}')
-        response = api_client.post('/auth/logout/')
+        response = api_client.post('/api/logout/')
         assert response.status_code == status.HTTP_200_OK
     
     def test_user_cannot_change_own_team(self, authenticated_client, create_team):
@@ -148,7 +148,7 @@ class TestSuperuserActions:
     # def test_superuser_bypasses_all_permission_checks(self, superuser_client):
     #     """Test that superuser bypasses authentication requirements."""
     #     # Superuser can logout
-    #     response = superuser_client.post('/auth/logout/')
+    #     response = superuser_client.post('/api/logout/')
     #     assert response.status_code == status.HTTP_200_OK
         
     
@@ -196,7 +196,7 @@ class TestDefaultTeamBehavior:
         """Test that all registered users automatically get Default team."""
         # Register 3 users
         for i in range(3):
-            response = api_client.post('/auth/register/', {
+            response = api_client.post('/api/register/', {
                 'email': f'user{i}@test.com',
                 'password': 'SecurePass123!'
             })
@@ -247,7 +247,7 @@ class TestAuthenticationWorkflow:
         user = create_user(email='tokentest@test.com', password='TestPass123!')
         
         # First login
-        response1 = api_client.post('/auth/login/', {
+        response1 = api_client.post('/api/login/', {
             'email': 'tokentest@test.com',
             'password': 'TestPass123!'
         })
@@ -255,11 +255,11 @@ class TestAuthenticationWorkflow:
         
         # Logout
         api_client.credentials(HTTP_AUTHORIZATION=f'Token {token1}')
-        api_client.post('/auth/logout/')
+        api_client.post('/api/logout/')
         
         # Second login
         api_client.credentials()  # Clear credentials
-        response2 = api_client.post('/auth/login/', {
+        response2 = api_client.post('/api/login/', {
             'email': 'tokentest@test.com',
             'password': 'TestPass123!'
         })
