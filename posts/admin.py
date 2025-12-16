@@ -1,5 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
+from django.core.exceptions import ValidationError
+from django.contrib import messages
 from .models import Post
 
 
@@ -91,6 +93,37 @@ class PostAdmin(admin.ModelAdmin):
         """Superusers can view any post regardless of permissions."""
         return request.user.is_superuser
     
+    def save_model(self, request, obj, form, change):
+        """
+        Validate permissions before saving.
+        Prevent team permissions for Default team users.
+        """
+        # Check if author is on Default team
+        if obj.author and obj.author.team and obj.author.team.name == 'Default':
+            # Validate read permission
+            if obj.read_permission == 'team':
+                messages.error(
+                    request,
+                    f"Cannot set 'team' read permission: "
+                    f"User '{obj.author.email}' is on Default team. "
+                    f"Default team users cannot use team-based permissions. "
+                    f"Please use 'public', 'authenticated', or 'author' instead."
+                )
+                return  # Don't save
+            
+            # Validate write permission
+            if obj.write_permission == 'team':
+                messages.error(
+                    request,
+                    f"Cannot set 'team' write permission: "
+                    f"User '{obj.author.email}' is on Default team. "
+                    f"Default team users cannot use team-based permissions. "
+                    f"Please use 'author' instead."
+                )
+                return  # Don't save
+        
+        super().save_model(request, obj, form, change)
+        
     # Custom display methods
     def author_email(self, obj):
         """Display author's email with link to user admin."""
@@ -103,8 +136,11 @@ class PostAdmin(admin.ModelAdmin):
     author_email.admin_order_field = 'author__email'
     
     def author_team(self, obj):
-        """Display author's team name."""
-        return obj.author.team.name
+        """Display author's team name with warning for Default team."""
+        team_name = obj.author.team.name
+        
+        return team_name
+    
     author_team.short_description = 'Team'
     author_team.admin_order_field = 'author__team__name'
     
@@ -145,6 +181,7 @@ class PostAdmin(admin.ModelAdmin):
         # queryset = queryset.prefetch_related('likes', 'comments')
         return queryset
     
+    
     # Custom actions
     actions = ['make_public', 'make_authenticated', 'make_team', 'make_author']
     
@@ -157,17 +194,101 @@ class PostAdmin(admin.ModelAdmin):
         )
     make_public.short_description = 'Set read permission to PUBLIC'
     
-    def make_authenticated(self, request, queryset):
-        """Bulk action: Set read permission to authenticated."""
-        updated = queryset.update(read_permission='authenticated')
-        self.message_user(
-            request,
-            f'{updated} post(s) successfully set to AUTHENTICATED read permission.'
-        )
-    make_authenticated.short_description = 'Set read permission to AUTHENTICATED'
+    def get_form(self, request, obj=None, **kwargs):
+        """
+        Customize form to filter out 'team' permission for Default team users.
+        Works for BOTH create and edit scenarios.
+        """
+        form = super().get_form(request, obj, **kwargs)
+        
+        # For CREATE: Check selected author via GET parameter
+        author_id = request.GET.get('author') or request.POST.get('author')
+        
+        # Determine if we should filter team permissions
+        should_filter = False
+        
+        if obj:
+            # EDIT mode: check existing post's author
+            if obj.author and obj.author.team and obj.author.team.name == 'Default':
+                should_filter = True
+        elif author_id:
+            # CREATE mode: check selected author from form
+            from users.models import User
+            try:
+                author = User.objects.select_related('team').get(pk=author_id)
+                if author.team and author.team.name == 'Default':
+                    should_filter = True
+            except User.DoesNotExist:
+                pass
+        
+        # Apply filtering if needed
+        if should_filter:
+            # Filter choices for read_permission
+            if 'read_permission' in form.base_fields:
+                form.base_fields['read_permission'].choices = [
+                    choice for choice in Post.PERMISSION_LEVELS
+                    if choice[0] != 'team'
+                ]
+                form.base_fields['read_permission'].help_text = (
+                    "⚠️ 'team' permission not available - Author is on Default team"
+                )
+            
+            # Filter choices for write_permission
+            if 'write_permission' in form.base_fields:
+                form.base_fields['write_permission'].choices = [
+                    choice for choice in Post.WRITE_PERMISSION_CHOICES
+                    if choice[0] != 'team'
+                ]
+                form.base_fields['write_permission'].help_text = (
+                    "⚠️ 'team' permission not available - Author is on Default team"
+                )
+        
+        return form
+    
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        """
+        Add warning message when selecting authors from Default team.
+        """
+        if db_field.name == "author":
+            kwargs['help_text'] = (
+                "⚠️ If author is on 'Default' team, 'team' permissions will not be available"
+            )
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+    
+    class Media:
+        """
+        Add custom JavaScript to dynamically update form when author changes.
+        """
+        js = ('admin/js/posts_author_check.js',)
+    
+    # Custom actions
+    actions = ['make_public', 'make_authenticated', 'make_team', 'make_author']
     
     def make_team(self, request, queryset):
-        """Bulk action: Set read permission to team."""
+        """
+        Bulk action: Set read permission to team.
+        Validates that no posts belong to Default team users.
+        """
+        # Check if any posts belong to Default team users
+        default_team_posts = queryset.filter(author__team__name='Default')
+        
+        if default_team_posts.exists():
+            default_count = default_team_posts.count()
+            default_authors = ', '.join(
+                default_team_posts.values_list('author__email', flat=True)[:5]
+            )
+            
+            self.message_user(
+                request,
+                f'Cannot set team permission: {default_count} post(s) '
+                f'belong to Default team users ({default_authors}). '
+                f'Default team users cannot use team-based permissions. '
+                f'Please exclude these posts from selection.',
+                level=messages.ERROR
+            )
+            return
+        
+        # Update only non-Default team posts
         updated = queryset.update(read_permission='team')
         self.message_user(
             request,
