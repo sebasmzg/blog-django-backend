@@ -17,4 +17,5 @@ urlpatterns = [
     #App URL
     path('api/', include('users.urls')),
     path('api/', include('posts.urls')),
+    path('api/', include('likes.urls')),
 ]

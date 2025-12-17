@@ -10,7 +10,7 @@ class Post(models.Model):
         ("team", "Team"),
         ("author", "Author"),
     ]
-
+    
     PERMISSION_HIERARCHY = {
         "public": 0,
         "authenticated": 1,
