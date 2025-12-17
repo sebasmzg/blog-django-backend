@@ -3,11 +3,17 @@ from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema
 from django.db.models import Q
 from posts.models import Post
 from posts.serializers import PostSerializer
 from posts.permissions import CanEditPost, CanReadPost
 from likes.models import Like
+from likes.schema import (
+    like_created_response,
+    like_deleted_response,
+    not_found_response,
+)
 
 
 class PostPagination(PageNumberPagination):
@@ -18,23 +24,8 @@ class PostPagination(PageNumberPagination):
 
 class PostViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Post CRUD operations.
-
-    Endpoints:
-    - GET    /api/posts/         - List posts (filtered by permissions)
-    - POST   /api/posts/         - Create post (authenticated only)
-    - GET    /api/posts/id/    - Retrieve post detail
-    - PUT    /api/posts/id/    - Full update post
-    - PATCH  /api/posts/id/    - Partial update post
-    - DELETE /api/posts/id/    - Delete post
-
-    Filtering:
-    - ?author=<user_id>  - Filter posts by author
-
-    Permissions:
-    - Read: Based on post's read_permission field
-    - Write: Based on post's write_permission field
-    - Superusers bypass all permission checks
+    Provides CRUD operations for blog posts with appropriate permissions and pagination.
+    Inclides permission-based visibility and a like/unlike toggle action.
     """
 
     serializer_class = PostSerializer
@@ -98,32 +89,53 @@ class PostViewSet(viewsets.ModelViewSet):
 
         return queryset.order_by("-created_at")
 
-    def get_object(self):
-        """
-        Returns the post instance ensuring object-level permissions are checked.
+    # def get_object(self):
+    #     """
+    #     Returns the post instance ensuring object-level permissions are checked.
 
-        Override to return 404 if no permission instead of 403.
-        """
-        obj = super().get_object()
-        return obj
+    #     Override to return 404 if no permission instead of 403.
+    #     """
+    #     obj = super().get_object()
+    #     return obj
 
-    def perform_create(self, serializer):
-        """
-        Create a new post with the authenticated user as author.
-        """
-        serializer.save(author=self.request.user)
+    # def perform_create(self, serializer):
+    #     """
+    #     Create a new post with the authenticated user as author.
+    #     """
+    #     serializer.save(author=self.request.user)
 
-    def perform_update(self, serializer):
-        """
-        Update an existing post.
-        """
-        serializer.save()
+    # def perform_update(self, serializer):
+    #     """
+    #     Update an existing post.
+    #     """
+    #     serializer.save()
 
-    def perform_destroy(self, instance):
-        """
-        Delete a post instance.
-        """
-        instance.delete()
+    # def perform_destroy(self, instance):
+    #     """
+    #     Delete a post instance.
+    #     """
+    #     instance.delete()
+        
+    @extend_schema(
+        summary="Like or unlike a post",
+        description=(
+            "Toggle a like on a post.\n\n"
+            "**Behavior:**\n"
+            "- If the user has not liked the post, a like is created.\n"
+            "- If the user has already liked the post, the like is removed.\n\n"
+            "**Requirements:**\n"
+            "- User must be authenticated\n"
+            "- User must have read access to the post\n\n"
+            "**Side effects:**\n"
+            "- Updates the `likes_count` field on the post"
+        ),
+        responses={
+            201: like_created_response,
+            200: like_deleted_response,
+            404: not_found_response,
+        },
+        tags=["Posts"],
+    )
 
     @action(
         detail=True,
