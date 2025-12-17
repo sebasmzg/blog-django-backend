@@ -138,6 +138,13 @@ def create_post(db):
         write_permission="author",
         **kwargs,
     ):
+        if not author:
+            author = create_user()
+        if not title:
+            title = fake.sentence()
+        if not content:
+            content = fake.paragraph()
+            
         return Post.objects.create(
             author=author,
             title=title,
