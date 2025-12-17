@@ -1,5 +1,6 @@
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from drf_spectacular.utils import extend_schema, OpenApiParameter
 from likes.pagination import LikePagination
 from likes.models import Like
 from likes.serializers import LikeSerializer
@@ -7,9 +8,50 @@ from posts.models import Post
 
 
 class LikeViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Like API.
+
+    Allows retrieving likes for posts the user has read access to.
+    Supports filtering and pagination.
+    """
     serializer_class = LikeSerializer
     permission_classes = [IsAuthenticatedOrReadOnly]
     pagination_class = LikePagination
+    
+    @extend_schema(
+        summary="List likes",
+        description=(
+            "Retrieve a paginated list of likes.\n\n"
+            "**Filtering:**\n"
+            "- `?post=<post_id>` → Likes for a specific post\n"
+            "- `?user=<user_id>` → Likes created by a specific user\n\n"
+            "**Access control:**\n"
+            "- Only likes on posts the user can read are returned"
+        ),
+        parameters=[
+            OpenApiParameter(
+                name="post",
+                description="Filter likes by post ID",
+                required=False,
+                type=int,
+            ),
+            OpenApiParameter(
+                name="user",
+                description="Filter likes by user ID",
+                required=False,
+                type=int,
+            ),
+            OpenApiParameter(
+                name="page",
+                description="Page number (pagination)",
+                required=False,
+                type=int,
+            ),
+        ],
+        tags=["Likes"],
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
         user = self.request.user
