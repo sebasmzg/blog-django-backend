@@ -87,7 +87,7 @@ class TestCommentAPI:
         assert response.data['comments_count'] == 3
         assert len(response.data['results']) == 3
     
-    def test_list_comments_pagination(self, authenticated_client, create_user, create_post):
+    def test_list_comments_pagination(self, authenticated_client, create_post):
         from comments.models import Comment
         
         author = authenticated_client.user
@@ -179,6 +179,20 @@ class TestCommentAPI:
         response = authenticated_client.get(url)
         
         assert response.status_code == status.HTTP_200_OK
-        assert 'user_email' in response.data
         assert 'created_at' in response.data
         assert response.data['user_email'] == author.email
+        
+    def test_public_user_can_view_public_post_comments(api_client, create_post):
+        post = create_post(read_permission="public")
+        url = reverse("post-comments", kwargs={"post_id": post.id})
+        response = api_client.get(url)
+
+        assert response.status_code == 200
+        
+    def test_public_user_cannot_view_private_post_comments(api_client, create_post):
+        post = create_post(read_permission="authenticated")
+        url = reverse("post-comments", kwargs={"post_id": post.id})
+        response = api_client.get(url)
+
+        assert response.status_code == 404
+
