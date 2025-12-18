@@ -186,3 +186,4 @@ class PostViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
+

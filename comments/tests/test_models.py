@@ -161,5 +161,15 @@ class TestCommentModel:
 
         assert post.comments_count == 0
 
+    def test_comments_count_not_negative(self, create_user, create_post):
+        user = create_user()
+        post = create_post(author=user)
+
+        comment = Comment.objects.create(user=user, post=post, content="Hi")
+        comment.delete()
+        comment.delete()  
+
+        post.refresh_from_db()
+        assert post.comments_count == 0
 
 
