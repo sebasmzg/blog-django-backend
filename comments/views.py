@@ -146,16 +146,10 @@ class CommentViewSet(viewsets.ModelViewSet):
         try:
             post = Post.objects.get(pk=post_id)
         except Post.DoesNotExist:
-            return Response(
-                {"detail": "Post not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound("Post not found.")
 
         if not post.can_read(self.request.user):
-            return Response(
-                {"detail": "Post not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound("Post not found.")
 
         return post
 
@@ -202,7 +196,9 @@ class PostCommentViewSet(
             404: OpenApiResponse(description="Post not found or access denied"),
         },
     )
-    def list(self, request, post_id=None):        
+    def list(self, request, post_id=None):    
+        post = self._get_post_or_404(post_id)
+            
         queryset = self.get_queryset()
         page = self.paginate_queryset(queryset)
         

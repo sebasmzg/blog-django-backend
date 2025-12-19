@@ -182,15 +182,17 @@ class TestCommentAPI:
         assert 'created_at' in response.data
         assert response.data['user_email'] == author.email
         
-    def test_public_user_can_view_public_post_comments(api_client, create_post):
-        post = create_post(read_permission="public")
+    def test_public_user_can_view_public_post_comments(self, api_client, create_post, create_user):
+        user = create_user("testuser@example.com")
+        post = create_post(read_permission="public", author=user)
         url = reverse("post-comments", kwargs={"post_id": post.id})
         response = api_client.get(url)
 
         assert response.status_code == 200
         
-    def test_public_user_cannot_view_private_post_comments(api_client, create_post):
-        post = create_post(read_permission="authenticated")
+    def test_public_user_cannot_view_private_post_comments(self, api_client, create_post, create_user):
+        user = create_user("testuser@example.com")
+        post = create_post(read_permission="authenticated", author=user)
         url = reverse("post-comments", kwargs={"post_id": post.id})
         response = api_client.get(url)
 
