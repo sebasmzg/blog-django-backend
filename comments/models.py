@@ -53,6 +53,9 @@ class Comment(models.Model):
             self.post.increment_comments_count()
     
     def delete(self, *args, **kwargs):
+        if self.pk is None:
+            return
+        
         post = self.post
         super().delete(*args, **kwargs)
         post.decrement_comments_count()
