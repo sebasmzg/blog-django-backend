@@ -6,10 +6,13 @@ from django.forms import ValidationError
 def get_default_team():
     from users.models import Team
 
-    team, _ = Team.objects.get_or_create(
-        name="Default", defaults={"description": "Default team for new users"}
-    )
-    return team.id
+    try:
+        team, _ = Team.objects.get_or_create(
+            name="Default", defaults={"description": "Default team for new users"}
+        )
+        return team.id
+    except Exception:
+        return None
 
 
 class Team(models.Model):

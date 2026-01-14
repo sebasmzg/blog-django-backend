@@ -12,6 +12,7 @@
 - [Pagination](#pagination)
 - [Error Handling](#error-handling)
 - [Setup Instructions](#setup-instructions)
+- [Docker Setup](#docker-setup)
 
 ---
 
@@ -1024,6 +1025,167 @@ pytest users/tests/test_api.py
 
 # Run with verbose output
 pytest -v
+```
+
+---
+
+## Docker Setup
+
+This project includes Docker configuration for containerized development and deployment.
+
+### Prerequisites
+- Docker Desktop (Windows/Mac) or Docker Engine (Linux)
+- Docker Compose v2+
+
+### Project Architecture
+
+| Container | Service | Port | Description |
+|-----------|---------|------|-------------|
+| `blog-api` | Django Backend | 8000 | REST API application |
+| `blog-db` | PostgreSQL 15 | 5433 | Database server |
+
+### Quick Start with Docker
+
+1. **Navigate to project directory:**
+   ```bash
+   cd blog_project
+   ```
+
+2. **Build and start containers:**
+   ```bash
+   docker compose -f docker_compose.yml up -d --build
+   ```
+
+3. **Run database migrations:**
+   ```bash
+   docker compose -f docker_compose.yml exec web python manage.py migrate
+   ```
+
+4. **Create a superuser:**
+   ```bash
+   docker compose -f docker_compose.yml exec web python manage.py createsuperuser
+   ```
+
+5. **Access the application:**
+   - API Base: `http://localhost:8000/api/`
+   - Swagger Docs: `http://localhost:8000/api/docs/`
+   - Admin Panel: `http://localhost:8000/admin/`
+
+### Docker Commands Reference
+
+| Action | Command |
+|--------|--------|
+| Start containers | `docker compose -f docker_compose.yml up -d` |
+| Stop containers | `docker compose -f docker_compose.yml down` |
+| View logs | `docker compose -f docker_compose.yml logs -f` |
+| View web logs only | `docker compose -f docker_compose.yml logs -f web` |
+| Restart containers | `docker compose -f docker_compose.yml restart` |
+| Rebuild containers | `docker compose -f docker_compose.yml build --no-cache` |
+| Check status | `docker compose -f docker_compose.yml ps` |
+| Stop and remove volumes | `docker compose -f docker_compose.yml down -v` |
+
+### Django Management Commands in Docker
+
+```bash
+# Run migrations
+docker compose -f docker_compose.yml exec web python manage.py migrate
+
+# Create superuser
+docker compose -f docker_compose.yml exec web python manage.py createsuperuser
+
+# Collect static files
+docker compose -f docker_compose.yml exec web python manage.py collectstatic
+
+# Open Django shell
+docker compose -f docker_compose.yml exec web python manage.py shell
+
+# Run tests
+docker compose -f docker_compose.yml exec web pytest
+
+# Run tests with coverage
+docker compose -f docker_compose.yml exec web pytest --cov
+```
+
+### Database Access
+
+**Connect to PostgreSQL from container:**
+```bash
+docker compose -f docker_compose.yml exec db psql -U blog_user -d blog_platform
+```
+
+**Common psql commands:**
+```sql
+\dt                    -- List all tables
+\d users               -- Describe users table
+SELECT * FROM teams;   -- Query teams
+\q                     -- Exit psql
+```
+
+**Connect from VS Code PostgreSQL extension:**
+- Host: `localhost`
+- Port: `5433`
+- Database: `blog_platform`
+- User: `blog_user`
+- Password: `blog_password_123`
+
+### Environment Variables
+
+The `docker_compose.yml` configures these environment variables for the `web` service:
+
+| Variable | Default Value | Description |
+|----------|---------------|-------------|
+| `DEBUG` | `True` | Django debug mode |
+| `SECRET_KEY` | `dev-secret-key...` | Django secret key |
+| `DB_NAME` | `blog_platform` | PostgreSQL database name |
+| `DB_USER` | `blog_user` | PostgreSQL username |
+| `DB_PASSWORD` | `blog_password_123` | PostgreSQL password |
+| `DB_HOST` | `db` | Database host (container name) |
+| `DB_PORT` | `5432` | Database port (internal) |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Allowed hosts |
+
+### Production Considerations
+
+For production deployment:
+
+1. **Change default passwords** in `docker_compose.yml`
+2. **Set `DEBUG=False`**
+3. **Use a secure `SECRET_KEY`** (generate with `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`)
+4. **Configure proper `ALLOWED_HOSTS`**
+5. **Use Gunicorn** instead of `runserver` (already configured in Dockerfile)
+6. **Add a reverse proxy** (nginx) for production
+7. **Enable HTTPS**
+
+### Troubleshooting
+
+**Container won't start:**
+```bash
+# Check logs for errors
+docker compose -f docker_compose.yml logs web
+docker compose -f docker_compose.yml logs db
+```
+
+**Database connection issues:**
+```bash
+# Verify db container is healthy
+docker compose -f docker_compose.yml ps
+
+# Check if database exists
+docker compose -f docker_compose.yml exec db psql -U blog_user -d postgres -c "\l"
+```
+
+**Port already in use:**
+```bash
+# Check what's using port 8000 or 5433
+netstat -aon | findstr :8000
+netstat -aon | findstr :5433
+```
+
+**Reset everything (⚠️ deletes data):**
+```bash
+docker compose -f docker_compose.yml down -v
+docker compose -f docker_compose.yml up -d --build
+docker compose -f docker_compose.yml exec web python manage.py migrate
+docker compose -f docker_compose.yml exec web python manage.py createsuperuser
 ```
 
 ---
