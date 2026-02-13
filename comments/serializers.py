@@ -9,8 +9,9 @@ class CommentSerializer(serializers.ModelSerializer):
     user_id = serializers.IntegerField(source="user.id", read_only=True)
     
     post = serializers.PrimaryKeyRelatedField(
-        queryset=Post.objects.all(),  
-        write_only=True
+        queryset=Post.objects.all(),
+        write_only=True,
+        required=False,
     )
 
     class Meta:
