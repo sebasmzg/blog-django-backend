@@ -1,17 +1,10 @@
 from rest_framework import serializers
 from posts.models import Post
 from likes.models import Like
+from users.serializers import UserSerializer
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
-
-
-class NestedUserSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        model = User
-        fields = ("id", "email")
-        read_only_fields = ("id", "email")
 
 
 class NestedPostSerializer(serializers.ModelSerializer):
@@ -22,7 +15,7 @@ class NestedPostSerializer(serializers.ModelSerializer):
 
 
 class LikeSerializer(serializers.ModelSerializer):
-    user = NestedUserSerializer(read_only=True)
+    user = UserSerializer(read_only=True)
     post = NestedPostSerializer(read_only=True)
 
     user_id = serializers.PrimaryKeyRelatedField(
