@@ -9,6 +9,7 @@ class PostSerializer(serializers.ModelSerializer):
     excerpt = serializers.CharField(read_only=True)
     likes_count = serializers.SerializerMethodField()
     comments_count = serializers.SerializerMethodField()
+    is_liked = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Post
@@ -22,6 +23,7 @@ class PostSerializer(serializers.ModelSerializer):
             "write_permission",
             "likes_count",
             "comments_count",
+            "is_liked",
             "created_at",
             "updated_at",
         ]
@@ -31,6 +33,7 @@ class PostSerializer(serializers.ModelSerializer):
             "author",
             "likes_count",
             "comments_count",
+            "is_liked",
             "created_at",
             "updated_at",
         ]
