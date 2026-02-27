@@ -59,15 +59,15 @@ class PostSerializer(serializers.ModelSerializer):
                 user = request.user
                 if user.team and user.team.name == "Default":
                     raise serializers.ValidationError(
-                        "Users on the Default Team cannot use 'team' write permissions. "
+                        "Users on the Default Team cannot use 'team' read permissions. "
                         "Please use 'author' or permission."
                     )
         return value
     
     def validate_write_permission(self, value):
-        valid_permissions = ['author', 'team']
+        valid_permissions = ['author', 'team', 'authenticated']
         if value not in valid_permissions:
-            raise serializers.ValidationError("Invalid write permission level. Must be 'author' or 'team'.")
+            raise serializers.ValidationError("Invalid write permission level. Must be 'author', 'team', or 'authenticated'.")
 
         if value == "team":
             request = self.context.get("request")

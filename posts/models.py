@@ -19,6 +19,7 @@ class Post(models.Model):
     }
 
     WRITE_PERMISSION_CHOICES = [
+        ("authenticated", "Authenticated"),
         ("author", "Author"),
         ("team", "Team"),
     ]

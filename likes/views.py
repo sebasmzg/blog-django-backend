@@ -1,3 +1,4 @@
+from django_filters import OrderingFilter
 from rest_framework import viewsets, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
@@ -112,6 +113,10 @@ class PostLikeViewSet(ListModelMixin, viewsets.GenericViewSet):
     serializer_class = LikeSerializer
     pagination_class = LikePagination
     permission_classes = [IsAuthenticatedOrReadOnly]
+    
+    filter_backends = [OrderingFilter]
+    ordering_fields = ['created_at']
+    ordering = ['-created_at']
 
     def get_queryset(self):
         post_id = self.kwargs["post_id"]
@@ -125,7 +130,7 @@ class PostLikeViewSet(ListModelMixin, viewsets.GenericViewSet):
             "- User must have read access to the post\n"
             "- Returns 404 if the post does not exist or the user cannot read it\n\n"
             "**Pagination:**\n"
-            "- 20 likes per page"
+            "- 15 likes per page"
         ),
         parameters=[
             OpenApiParameter(
