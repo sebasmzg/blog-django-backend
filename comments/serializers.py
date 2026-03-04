@@ -1,12 +1,12 @@
 from rest_framework import serializers
 from .models import Comment
 from posts.models import Post
+from users.serializers import UserSerializer
 
 
 class CommentSerializer(serializers.ModelSerializer):
 
-    user_email = serializers.EmailField(source="user.email", read_only=True)
-    user_id = serializers.IntegerField(source="user.id", read_only=True)
+    user = UserSerializer(read_only=True)
     
     post = serializers.PrimaryKeyRelatedField(
         queryset=Post.objects.all(),
@@ -18,8 +18,7 @@ class CommentSerializer(serializers.ModelSerializer):
         model = Comment
         fields = [
             "id",
-            "user_id",
-            "user_email",
+            "user",
             "post",
             "post_id",
             "content",
@@ -28,8 +27,7 @@ class CommentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "user_id",
-            "user_email",
+            "user",
             "created_at",
             "updated_at",
         ]

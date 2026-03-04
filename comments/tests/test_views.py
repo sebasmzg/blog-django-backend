@@ -24,7 +24,7 @@ class TestPostCommentCreateAPI:
 
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["content"] == "Great post!"
-        assert response.data["user_email"] == author.email
+        assert response.data["user"]["email"] == author.email
 
     def test_create_comment_unauthenticated_user(
         self, api_client, create_user, create_post
@@ -177,7 +177,7 @@ class TestPostCommentListAPI:
         assert len(response.data["results"]) == 1
         comment_data = response.data["results"][0]
         assert "created_at" in comment_data
-        assert comment_data["user_email"] == author.email
+        assert comment_data["user"]["email"] == author.email
 
     def test_list_comments_nonexistent_post(self, authenticated_client):
         url = reverse("post-comments", kwargs={"post_id": 99999})

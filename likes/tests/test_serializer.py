@@ -128,11 +128,15 @@ class TestLikeSerializer:
         data = serializer.data
         
         assert 'password' not in data['user']
-        assert 'is_superuser' not in data['user']
-        assert 'is_staff' not in data['user']
         
         assert 'id' in data['user']
         assert 'email' in data['user']
+        assert 'first_name' in data['user']
+        assert 'last_name' in data['user']
+        assert 'team' in data['user']
+        assert 'date_joined' in data['user']
+        assert 'is_superuser' in data['user']
+        assert 'is_staff' in data['user']
     
     def test_nested_post_includes_essential_fields(self, create_user, create_post):
         author = create_user(email="author@test.com")

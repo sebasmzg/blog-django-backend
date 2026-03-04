@@ -4,7 +4,7 @@ import math
 
 
 class LikePagination(PageNumberPagination):
-    page_size = 20
+    page_size = 15
 
     def get_paginated_response(self, data):
         total_pages = math.ceil(self.page.paginator.count / self.page_size)

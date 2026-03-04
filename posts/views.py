@@ -4,7 +4,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
-from django.db.models import Q
+from django.db.models import Q, Exists, OuterRef, Value, BooleanField
 from posts.models import Post
 from posts.serializers import PostSerializer
 from posts.permissions import CanEditPost, CanReadPost
@@ -56,6 +56,8 @@ class PostViewSet(viewsets.ModelViewSet):
         - Unauthenticated users: See only public posts
 
         Filtering by author is supported via ?author=<user_id>
+        
+        Annotates each post with `is_liked` to indicate if the current user has liked it.
         """
         user = self.request.user
         queryset = Post.objects.all()
@@ -64,10 +66,10 @@ class PostViewSet(viewsets.ModelViewSet):
         if author_id:
             queryset = queryset.filter(author__id=author_id)
 
+        # Apply permission filters
         if user.is_superuser:
-            return queryset.order_by("-created_at")
-
-        if user.is_authenticated:
+            queryset = queryset
+        elif user.is_authenticated:
             user_team = user.team
             is_default_team = user.team and user_team.name == "Default"
 
@@ -86,6 +88,22 @@ class PostViewSet(viewsets.ModelViewSet):
                 )
         else:
             queryset = queryset.filter(read_permission="public")
+
+        # Annotate with is_liked for authenticated users
+        if user.is_authenticated:
+            queryset = queryset.annotate(
+                is_liked=Exists(
+                    Like.objects.filter(
+                        post=OuterRef('pk'),
+                        user=user
+                    )
+                )
+            )
+        else:
+            # For anonymous users, is_liked is always False
+            queryset = queryset.annotate(
+                is_liked=Value(False, output_field=BooleanField())
+            )
 
         return queryset.order_by("-created_at")
         

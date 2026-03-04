@@ -978,16 +978,23 @@ GET /api/posts/1/comments/?page=2
 
 5. **Configure environment variables:**
    
-   Create a `.env` file in `blog_project/` directory:
+   Copy the example file and fill in your values:
+   ```bash
+   cp .env.example .env
    ```
-   SECRET_KEY=your-secret-key-here
-   DEBUG=True
-   DATABASE_NAME=blog_platform
-   DATABASE_USER=blog_user
-   DATABASE_PASSWORD=your_password
-   DATABASE_HOST=localhost
-   DATABASE_PORT=5432
-   ```
+   
+   Edit `.env` with your database credentials. See [`.env.example`](.env.example) for the full list of required variables.
+
+   | Variable | Required | Default | Description |
+   |----------|----------|---------|-------------|
+   | `SECRET_KEY` | No | Dev key provided | Django secret key |
+   | `DEBUG` | No | `False` | Django debug mode |
+   | `ALLOWED_HOSTS` | No | `localhost,127.0.0.1` | Comma-separated allowed hosts |
+   | `DB_NAME` | No | `blog_db` | PostgreSQL database name |
+   | `DB_USER` | No | `blog_admin` | PostgreSQL username |
+   | `DB_PASSWORD` | **Yes** | — | PostgreSQL password |
+   | `DB_HOST` | No | `localhost` | Database host |
+   | `DB_PORT` | No | `5432` | Database port |
 
 6. **Run migrations:**
    ```bash
@@ -1311,4 +1318,4 @@ curl http://localhost:8000/api/posts/1/
 For issues, questions, or contributions, please contact the development team or create an issue in the project repository.
 
 **API Version:** 1.0  
-**Last Updated:** December 19, 2025
+**Last Updated:** February 16, 2026
