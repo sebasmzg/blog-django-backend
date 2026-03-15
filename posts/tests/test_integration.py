@@ -518,3 +518,63 @@ class TestPostsAPIIntegration:
         # Verify content unchanged
         post.refresh_from_db()
         assert post.content.startswith('Original content.')
+
+
+@pytest.mark.django_db
+class TestPostTeamSnapshotBehavior:
+    def test_post_keeps_original_team_after_author_reassignment(self, create_user, create_team, create_post):
+        team_a = create_team(name='Team Snapshot A')
+        team_b = create_team(name='Team Snapshot B')
+
+        author = create_user(email='author-snapshot@test.com', team=team_a)
+        post = create_post(
+            author=author,
+            title='Snapshot post',
+            read_permission='team',
+            write_permission='team',
+        )
+
+        post.refresh_from_db()
+        assert post.team == team_a
+
+        author.team = team_b
+        author.save(update_fields=['team'])
+
+        post.refresh_from_db()
+        assert post.team == team_a
+
+    def test_author_loses_access_when_moved_to_another_team(self, create_user, create_team, create_post, api_client):
+        team_a = create_team(name='Team Move A')
+        team_b = create_team(name='Team Move B')
+
+        author = create_user(email='author-moved@test.com', team=team_a)
+        member_same_team = create_user(email='member-a@test.com', team=team_a)
+
+        post = create_post(
+            author=author,
+            title='Team-bound post',
+            read_permission='team',
+            write_permission='team',
+        )
+
+        list_url = reverse('post-list')
+        detail_url = reverse('post-detail', kwargs={'pk': post.id})
+
+        api_client.force_authenticate(user=author)
+        response = api_client.get(detail_url)
+        assert response.status_code == status.HTTP_200_OK
+
+        author.team = team_b
+        author.save(update_fields=['team'])
+
+        api_client.force_authenticate(user=author)
+        response = api_client.get(detail_url)
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+        response = api_client.get(list_url)
+        visible_ids = [item['id'] for item in response.data['results']]
+        assert post.id not in visible_ids
+
+        api_client.force_authenticate(user=member_same_team)
+        response = api_client.get(detail_url)
+        assert response.status_code == status.HTTP_200_OK
