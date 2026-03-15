@@ -77,14 +77,14 @@ class PostViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(
                     Q(read_permission="public")
                     | Q(read_permission="authenticated")
-                    | Q(author=user)
+                    | Q(read_permission="author", author=user)
                 )
             else:
                 queryset = queryset.filter(
                     Q(read_permission="public")
                     | Q(read_permission="authenticated")
-                    | Q(read_permission="team", author__team=user_team)
-                    | Q(author=user)
+                    | Q(read_permission="team", team=user_team)
+                    | Q(read_permission="author", author=user)
                 )
         else:
             queryset = queryset.filter(read_permission="public")
@@ -177,4 +177,3 @@ class PostViewSet(viewsets.ModelViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
-

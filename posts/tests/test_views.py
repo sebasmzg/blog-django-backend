@@ -94,8 +94,9 @@ class TestPostListView:
         assert len(response.data['results']) == 1
         assert response.data['results'][0]['title'] == 'Author Only Post'
         
-    def test_author_sees_all_their_posts(self, create_user, create_post, api_client):
-        author = create_user(email='author@test.com')
+    def test_author_sees_all_their_posts(self, create_user, create_post, create_team, api_client):
+        team = create_team(name='Authors Team')
+        author = create_user(email='author@test.com', team=team)
         
         public_post = create_post(author=author, title='Public Post', read_permission='public')
         auth_post = create_post(author=author, title='Auth Post', read_permission='authenticated')

@@ -335,7 +335,7 @@ class TestDefaultTeamExclusion:
         # Should have access (same specific team)
         assert permission.has_object_permission(request, None, post) is True
     
-    def test_author_on_default_team_cannot_set_team_permissions(self, create_user, create_post):
+    def test_author_on_default_team_cannot_access_team_permissions_post(self, create_user, create_post):
        
         author = create_user(email='author@test.com')
         other_default_user = create_user(email='other@test.com')
@@ -356,10 +356,10 @@ class TestDefaultTeamExclusion:
         assert permission_read.has_object_permission(request, None, post) is False
         assert permission_write.has_object_permission(request, None, post) is False
         
-        # Only author can access
+        # No one can access team-scoped content on Default team
         request.user = author
-        assert permission_read.has_object_permission(request, None, post) is True
-        assert permission_write.has_object_permission(request, None, post) is True
+        assert permission_read.has_object_permission(request, None, post) is False
+        assert permission_write.has_object_permission(request, None, post) is False
 
 
 @pytest.mark.django_db

@@ -31,6 +31,15 @@ class Post(models.Model):
         help_text="Post author.",
     )
 
+    team = models.ForeignKey(
+        "users.Team",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="posts",
+        help_text="Team snapshot associated to this post.",
+    )
+
     title = models.CharField(max_length=200, help_text="Post title.")
 
     content = models.TextField(help_text="Main content of the post.")
@@ -91,6 +100,9 @@ class Post(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
+        if self._state.adding and self.team_id is None and getattr(self, "author_id", None):
+            self.team = self.author.team
+
         if self.content:
             self.excerpt = self.content[:200]
 
@@ -134,17 +146,14 @@ class Post(models.Model):
             return True
 
         if permission == "team":
-            if user == self.author:
-                return True
-
-            if not user.team or not self.author.team:
+            if not user.team or not self.team:
                 return False
 
             # avoid 'Default' team having team permissions
-            if user.team.name == "Default" or self.author.team.name == "Default":
+            if user.team.name == "Default" or self.team.name == "Default":
                 return False
 
-            return user.team == self.author.team
+            return user.team == self.team
 
         if permission == "author":
             return user == self.author
@@ -164,16 +173,13 @@ class Post(models.Model):
             return True
 
         if permission == "team":
-            if user == self.author:
-                return True
-
-            if not user.team or not self.author.team:
+            if not user.team or not self.team:
                 return False
 
-            if user.team.name == "Default" or self.author.team.name == "Default":
+            if user.team.name == "Default" or self.team.name == "Default":
                 return False
 
-            return user.team == self.author.team
+            return user.team == self.team
 
         if permission == "author":
             return user == self.author
